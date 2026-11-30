@@ -3,40 +3,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Neut AI - Fast Search & Chat</title>
+<title>Neut AI - Slimme Assistent</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; margin: 0; display: flex; flex-direction: column; height: 100vh; }
-  header { background: #161b22; padding: 15px 20px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; }
-  header h1 { margin: 0; font-size: 1.1rem; color: #58a6ff; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+  header { background: #161b22; padding: 14px 20px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { margin: 0; font-size: 1.15rem; color: #58a6ff; }
   #status { font-size: 0.85rem; color: #3fb950; }
-  #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; max-width: 850px; width: 100%; margin: 0 auto; box-sizing: border-box; }
-  .msg { padding: 12px 16px; border-radius: 10px; line-height: 1.5; max-width: 85%; white-space: pre-wrap; }
+  #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; max-width: 850px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+  .msg { padding: 14px 18px; border-radius: 12px; line-height: 1.6; max-width: 88%; white-space: pre-wrap; font-size: 0.98rem; }
   .user { background: #1f6feb; color: white; align-self: flex-end; }
   .ai { background: #161b22; border: 1px solid #30363d; align-self: flex-start; }
-  .sources { font-size: 0.8rem; color: #8b949e; margin-top: 8px; border-top: 1px solid #30363d; padding-top: 6px; }
-  .sources a { color: #58a6ff; text-decoration: none; margin-right: 10px; }
+  .sources { font-size: 0.8rem; color: #8b949e; margin-top: 10px; border-top: 1px solid #30363d; padding-top: 8px; }
+  .sources a { color: #58a6ff; text-decoration: none; margin-right: 12px; }
   form { display: flex; gap: 10px; padding: 15px; background: #161b22; border-top: 1px solid #30363d; max-width: 850px; width: 100%; margin: 0 auto; box-sizing: border-box; }
-  input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 1rem; }
-  button { padding: 12px 20px; border-radius: 8px; border: none; background: #238636; color: white; font-weight: bold; cursor: pointer; }
+  input { flex: 1; padding: 12px 14px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 1rem; }
+  button { padding: 12px 22px; border-radius: 8px; border: none; background: #238636; color: white; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+  button:hover { background: #2ea043; }
 </style>
 </head>
 <body>
 <header>
-  <h1>⚡ Neut AI (Ultra-Lite Live Search)</h1>
-  <span id="status">● Ultra-Lite (< 5 KB • Snel op elke verbinding)</span>
+  <h1>⚡ Neut AI (Live Search + LLM)</h1>
+  <span id="status">● Online (< 4s • Lite Data)</span>
 </header>
 <div id="chat">
-  <div class="msg ai">Hallo! Ik ben <b>Neut AI (Ultra-Lite)</b>. Ik verbruik bijna geen data en zoek binnen 2 seconden tegelijk op Wikipedia, Google en YouTube.</div>
+  <div class="msg ai">Hallo! Ik ben <b>Neut AI</b>. Stel me een vraag over eender welk onderwerp. Ik zoek razendsnel op Wikipedia & het web, onthoud ons gesprek en schrijf een duidelijk antwoord voor je!</div>
 </div>
 <form id="form">
-  <input id="input" type="text" placeholder="Stel je vraag..." autocomplete="off" required />
-  <button type="submit">Zoek</button>
+  <input id="input" type="text" placeholder="Stel je vraag of vraag door..." autocomplete="off" required />
+  <button type="submit">Verstuur</button>
 </form>
 
 <script>
 const chat = document.getElementById("chat");
 const form = document.getElementById("form");
 const input = document.getElementById("input");
+
+let history = [];
 
 function addMsg(text, cls, linksHtml = "") {
   const div = document.createElement("div");
@@ -47,17 +50,14 @@ function addMsg(text, cls, linksHtml = "") {
   return div;
 }
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const vraag = input.value.trim();
-  if (!vraag) return;
-  input.value = "";
-  addMsg(vraag, "user");
+function formatMarkdown(txt) {
+  return txt
+    .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+    .replace(/### (.*)/g, "<b>$1</b>");
+}
 
-  const t0 = performance.now();
-  const aiDiv = addMsg("🔍 Snel zoeken...", "ai");
-  const enc = encodeURIComponent(vraag);
-
+async function getLiveContext(q) {
+  const enc = encodeURIComponent(q);
   const [wikiRes, ddgRes] = await Promise.allSettled([
     fetch(`https://wikipedia.org{enc}&format=json&origin=*`).then(r => r.json()),
     fetch(`https://duckduckgo.com{enc}&format=json&no_html=1`).then(r => r.json())
@@ -69,17 +69,54 @@ form.addEventListener("submit", async (e) => {
   if (wikiRes.status === "fulfilled" && wikiRes.value.query?.search?.length) {
     const top = wikiRes.value.query.search[0];
     const clean = top.snippet.replace(/<[^>]*>?/gm, "");
-    facts.push(`📖 ${top.title}: ${clean}...`);
-    links += ` <a href="https://wikipedia.org{encodeURIComponent(top.title)}" target="_blank">Wikipedia</a>`;
+    facts.push(`Wikipedia (${top.title}): ${clean}`);
+    links += ` <a href="https://wikipedia.org{encodeURIComponent(top.title)}" target="_blank">📖 Wikipedia</a>`;
   }
-
   if (ddgRes.status === "fulfilled" && ddgRes.value.AbstractText) {
-    facts.push(`🌐 Web: ${ddgRes.value.AbstractText}`);
+    facts.push(`Web: ${ddgRes.value.AbstractText}`);
+  }
+  return { context: facts.join(" | "), links };
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const vraag = input.value.trim();
+  if (!vraag) return;
+  input.value = "";
+  addMsg(vraag, "user");
+
+  const t0 = performance.now();
+  const aiDiv = addMsg("🧠 Zoeken & antwoord schrijven...", "ai");
+
+  const { context, links } = await getLiveContext(vraag);
+  history.push({ role: "user", content: vraag });
+  if (history.length > 6) history = history.slice(-6);
+
+  const systemPrompt = `Je bent Neut AI, een slimme, vriendelijke AI-assistent. Geef altijd een duidelijk, goed gestructureerd antwoord in het Nederlands (met korte alinea's en opsommingstekens waar handig). Gebruik deze actuele zoekinformatie als achtergrond: ${context || "geen extra zoekresultaten"}.`;
+
+  try {
+    const res = await fetch("https://pollinations.ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [{ role: "system", content: systemPrompt }, ...history],
+        model: "openai",
+        seed: 42
+      })
+    });
+
+    if (!res.ok) throw new Error("API druk");
+    const antwoord = await res.text();
+    history.push({ role: "assistant", content: antwoord });
+
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    aiDiv.innerHTML = `${formatMarkdown(antwoord)}<div class="sources">⚡ ${sec}s • ${links}</div>`;
+  } catch (err) {
+    const fallback = context ? `Ik kon even geen uitgebreide tekst genereren door de trage verbinding, maar dit vond ik wel live:\n\n${context}` : `De verbinding hapert even. Klik hieronder om direct op Google of YouTube te zoeken:`;
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    aiDiv.innerHTML = `${fallback}<div class="sources">⚡ ${sec}s • ${links}</div>`;
   }
 
-  const antwoord = facts.length ? facts.join("\n\n") : `Klik hieronder om direct alle resultaten op Google en YouTube te bekijken voor "${vraag}":`;
-  const sec = ((performance.now() - t0) / 1000).toFixed(2);
-  aiDiv.innerHTML = `${antwoord}<div class="sources">⚡ ${sec}s • ${links}</div>`;
   chat.scrollTop = chat.scrollHeight;
 });
 </script>
