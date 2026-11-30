@@ -55,7 +55,6 @@ class NeutPretrainedEngine {
     this.memoryContext = [];
     this.loadOrPretrain();
   }
-
   getTokenId(word) {
     const clean = word.toLowerCase().replace(/[^a-z0-9à-ÿ\-]/g, "");
     if (!clean) return -1;
@@ -79,7 +78,6 @@ class NeutPretrainedEngine {
   }
 
   loadOrPretrain() {
-    // 1. Uitgebreide voorgetrainde kennisbank (Pre-training)
     const pretrainedData = [
       { key: "neut", info: "Neut is een razendsnelle gecompileerde programmeertaal (GCC -O3) met Python-achtige syntax, ingebouwde 3D-graphics (Raylib) en native C-snelheid." },
       { key: "python", info: "Python is een populaire, leesbare programmeertaal die veel gebruikt wordt voor kunstmatige intelligentie, webontwikkeling en automatisering." },
@@ -93,7 +91,6 @@ class NeutPretrainedEngine {
       this.trainText(item.info, 0.35, 25);
     });
 
-    // 2. Laad eerder geleerde kennis uit permanent browser-geheugen
     try {
       const saved = JSON.parse(localStorage.getItem("neut_ai_memory_v5") || "[]");
       saved.forEach(entry => {
@@ -110,6 +107,7 @@ class NeutPretrainedEngine {
       localStorage.setItem("neut_ai_memory_v5", JSON.stringify(arr));
     } catch (e) {}
   }
+
   extractKeywords(vraag) {
     const stopwoorden = new Set(["geef", "mij", "een", "het", "de", "wat", "is", "hoe", "maak", "ik", "kan", "je", "voor", "in", "op", "van", "en", "over", "vertel", "meer", "waarom", "wie", "zijn", "bronen", "bronnen", "nu", "actueel", "nieuws", "laatste"]);
     const woorden = vraag.toLowerCase().replace(/[?!.,]/g, "").split(/\s+/).filter(w => w.length > 2 && !stopwoorden.has(w));
@@ -117,11 +115,10 @@ class NeutPretrainedEngine {
   }
 
   checkPretrainedMemory(low, kernZoekterm) {
-    // Sla geheugen over als gebruiker expliciet om actueel nieuws of diep zoeken vraagt
     if (/(nieuws|vandaag|2025|2026|actueel|zoek|wikipedia|bronnen)/.test(low)) return null;
     for (const [key, info] of this.knowledgeBase.entries()) {
-      if (kernZoekterm.toLowerCase() === key || low === `wat is ${key}` || low === `leg ${key} uit`) {
-        return { key, info };
+      if (kernZoekterm.toLowerCase() === key || low === "wat is " + key || low === "leg " + key + " uit") {
+        return { key: key, info: info };
       }
     }
     return null;
@@ -154,32 +151,30 @@ class NeutPretrainedEngine {
 
   generateCodeResponse(low) {
     if (low.includes("platformer") && low.includes("neut")) {
-      return `Hier is een complete, speelbare <b>2D Platformer Game in Neut</b> (met zwaartekracht, springen en platform-botsing op C-snelheid):\n<pre>import 3d\ninit_window(800, 600, "Neut Platformer")\nset_target_fps(60)\n\nfloat px = 100.0\nfloat py = 300.0\nfloat vy = 0.0\nlet op_grond = 0\n\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): px = px + 5.0\n    if is_key_down(KEY_LEFT): px = px - 5.0\n    if is_key_pressed(KEY_SPACE) and op_grond == 1:\n        vy = -12.0\n        op_grond = 0\n\n    vy = vy + 0.6\n    py = py + vy\n\n    if py >= 460.0:\n        py = 460.0\n        vy = 0.0\n        op_grond = 1\n\n    if px + 40.0 > 300.0 and px < 500.0 and py + 40.0 >= 360.0 and py + 40.0 <= 380.0 and vy >= 0.0:\n        py = 320.0\n        vy = 0.0\n        op_grond = 1\n\n    begin_drawing()\n    clear_background(BLACK)\n    draw_rectangle(0, 500, 800, 100, DARKGREEN)\n    draw_rectangle(300, 360, 200, 20, GRAY)\n    draw_rectangle(px, py, 40, 40, RED)\n    end_drawing()</pre>\n<b>Besturing:</b> Pijltjestoetsen (links/rechts) om te lopen en <b>Spatiebalk</b> om te springen!`;
+      return 'Hier is een complete, speelbare <b>2D Platformer Game in Neut</b> (met zwaartekracht, springen en platform-botsing op C-snelheid):\n<pre>import 3d\ninit_window(800, 600, "Neut Platformer")\nset_target_fps(60)\n\nfloat px = 100.0\nfloat py = 300.0\nfloat vy = 0.0\nlet op_grond = 0\n\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): px = px + 5.0\n    if is_key_down(KEY_LEFT): px = px - 5.0\n    if is_key_pressed(KEY_SPACE) and op_grond == 1:\n        vy = -12.0\n        op_grond = 0\n\n    vy = vy + 0.6\n    py = py + vy\n\n    if py >= 460.0:\n        py = 460.0\n        vy = 0.0\n        op_grond = 1\n\n    if px + 40.0 > 300.0 and px < 500.0 and py + 40.0 >= 360.0 and py + 40.0 <= 380.0 and vy >= 0.0:\n        py = 320.0\n        vy = 0.0\n        op_grond = 1\n\n    begin_drawing()\n    clear_background(BLACK)\n    draw_rectangle(0, 500, 800, 100, DARKGREEN)\n    draw_rectangle(300, 360, 200, 20, GRAY)\n    draw_rectangle(px, py, 40, 40, RED)\n    end_drawing()</pre>\n<b>Besturing:</b> Pijltjestoetsen (links/rechts) om te lopen en <b>Spatiebalk</b> om te springen!';
     }
     if (low.includes("game") && low.includes("neut")) {
-      return `Hier is een directe <b>3D-game in Neut</b>:\n<pre>import 3d\ninit_window(800, 600, "Neut 3D Runner")\nlet x = 0\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): x = x + 1\n    if is_key_down(KEY_LEFT): x = x - 1\n    begin_drawing()\n    clear_background(BLACK)\n    draw_cube(x, 0, 0, 2, 2, 2, RED)\n    end_drawing()</pre>`;
+      return 'Hier is een directe <b>3D-game in Neut</b>:\n<pre>import 3d\ninit_window(800, 600, "Neut 3D Runner")\nlet x = 0\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): x = x + 1\n    if is_key_down(KEY_LEFT): x = x - 1\n    begin_drawing()\n    clear_background(BLACK)\n    draw_cube(x, 0, 0, 2, 2, 2, RED)\n    end_drawing()</pre>';
     }
     if (low.includes("game") || low.includes("spel")) {
-      return `Hier is een compleet <b>Schatzoek-spel in Python</b>:\n<pre>import random\nschat = random.randint(1, 20)\npogingen = 0\nwhile True:\n    gok = int(input("Raad een getal (1-20): "))\n    pogingen += 1\n    if gok == schat:\n        print(f"Gewonnen in {pogingen} pogingen!")\n        break\n    print("Hoger!" if gok < schat else "Lager!")</pre>`;
+      return 'Hier is een compleet <b>Schatzoek-spel in Python</b>:\n<pre>import random\nschat = random.randint(1, 20)\npogingen = 0\nwhile True:\n    gok = int(input("Raad een getal (1-20): "))\n    pogingen += 1\n    if gok == schat:\n        print(f"Gewonnen in {pogingen} pogingen!")\n        break\n    print("Hoger!" if gok < schat else "Lager!")</pre>';
     }
     return null;
   }
 }
-
 const neutBrain = new NeutPretrainedEngine();
 
 function addMsg(text, cls, linksHtml = "", statsHtml = "") {
   const div = document.createElement("div");
   div.className = "msg " + cls;
-  div.innerHTML = statsHtml + text + (linksHtml ? `<div class="sources">${linksHtml}</div>` : "");
+  div.innerHTML = statsHtml + text + (linksHtml ? '<div class="sources">' + linksHtml + '</div>' : "");
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
   return div;
 }
 
-// Slimme voorselectie: scoort elk resultaat op relevantie met de zoekwoorden
 function scoreRelevance(title, snippet, queryWords) {
-  const text = `${title} ${snippet}`.toLowerCase();
+  const text = (title + " " + snippet).toLowerCase();
   let score = 0;
   queryWords.forEach(w => {
     if (title.toLowerCase().includes(w)) score += 5;
@@ -195,12 +190,13 @@ async function fetchSmart40Sources(q, onProgress) {
   const targetTotal = 40;
   let candidates = [];
 
-  let links = `<a href="https://google.com{enc}" target="_blank">🔍 Google</a> <a href="https://youtube.com{enc}" target="_blank">▶️ YouTube</a> <a href="https://github.com{enc}" target="_blank">💻 GitHub</a>`;
+  let links = '<a href="https://google.com' + enc + '" target="_blank">🔍 Google</a> ' +
+              '<a href="https://youtube.com' + enc + '" target="_blank">▶️ YouTube</a> ' +
+              '<a href="https://github.com' + enc + '" target="_blank">💻 GitHub</a>';
 
   onProgress(0, targetTotal, "Slimme voorselectie starten...");
 
-  // 15 bronnen NL Wikipedia + 15 bronnen EN Wikipedia + 10 bronnen OpenAlex Wetenschap = 40 bronnen
-  const p1 = fetch(`https://wikipedia.org{enc}&srlimit=15&format=json&origin=*`)
+  const p1 = fetch("https://wikipedia.org" + enc + "&srlimit=15&format=json&origin=*")
     .then(r => r.json())
     .then(data => {
       (data.query?.search || []).forEach((item, idx) => {
@@ -209,10 +205,12 @@ async function fetchSmart40Sources(q, onProgress) {
           source: "Wiki NL",
           title: item.title,
           snippet: clean,
-          score: scoreRelevance(item.title, clean, queryWords) + 2, // lichte voorkeur voor Nederlands
-          url: `https://wikipedia.org{encodeURIComponent(item.title)}`
+          score: scoreRelevance(item.title, clean, queryWords) + 2,
+          url: "https://wikipedia.org" + encodeURIComponent(item.title)
         });
-        if (idx === 0) links += ` <a href="https://wikipedia.org{encodeURIComponent(item.title)}" target="_blank">📖 Wiki NL</a>`;
+        if (idx === 0) {
+          links += ' <a href="https://wikipedia.org' + encodeURIComponent(item.title) + '" target="_blank">📖 Wiki NL</a>';
+        }
       });
     })
     .catch(() => {})
@@ -221,7 +219,7 @@ async function fetchSmart40Sources(q, onProgress) {
       onProgress(checkedCount, targetTotal, "Wiki NL voorgeselecteerd");
     });
 
-  const p2 = fetch(`https://wikipedia.org{enc}&srlimit=15&format=json&origin=*`)
+  const p2 = fetch("https://wikipedia.org" + enc + "&srlimit=15&format=json&origin=*")
     .then(r => r.json())
     .then(data => {
       (data.query?.search || []).forEach((item, idx) => {
@@ -231,9 +229,11 @@ async function fetchSmart40Sources(q, onProgress) {
           title: item.title,
           snippet: clean,
           score: scoreRelevance(item.title, clean, queryWords),
-          url: `https://wikipedia.org{encodeURIComponent(item.title)}`
+          url: "https://wikipedia.org" + encodeURIComponent(item.title)
         });
-        if (idx === 0) links += ` <a href="https://wikipedia.org{encodeURIComponent(item.title)}" target="_blank">🌍 Wiki EN</a>`;
+        if (idx === 0) {
+          links += ' <a href="https://wikipedia.org' + encodeURIComponent(item.title) + '" target="_blank">🌍 Wiki EN</a>';
+        }
       });
     })
     .catch(() => {})
@@ -242,13 +242,13 @@ async function fetchSmart40Sources(q, onProgress) {
       onProgress(checkedCount, targetTotal, "Wiki EN voorgeselecteerd");
     });
 
-  const p3 = fetch(`https://openalex.org{enc}&per-page=10&select=title,publication_year`)
+  const p3 = fetch("https://openalex.org" + enc + "&per-page=10&select=title,publication_year")
     .then(r => r.json())
     .then(data => {
       (data.results || []).forEach(p => {
         if (p.title) {
           candidates.push({
-            source: `Paper ${p.publication_year || ""}`.trim(),
+            source: ("Paper " + (p.publication_year || "")).trim(),
             title: p.title,
             snippet: "Wetenschappelijke publicatie uit OpenAlex index.",
             score: scoreRelevance(p.title, "", queryWords)
@@ -264,11 +264,10 @@ async function fetchSmart40Sources(q, onProgress) {
 
   await Promise.all([p1, p2, p3]);
 
-  // Slimme voorselectie: sorteer alle gevonden bronnen van hoogste naar laagste relevantie-score
   candidates.sort((a, b) => b.score - a.score);
   const topSelected = candidates.slice(0, 4);
 
-  return { candidates, topSelected, links, checkedCount };
+  return { candidates: candidates, topSelected: topSelected, links: links, checkedCount: checkedCount };
 }
 
 form.addEventListener("submit", async (e) => {
@@ -282,74 +281,81 @@ form.addEventListener("submit", async (e) => {
   const low = vraag.toLowerCase();
   const isDoorvraag = /^(en |waarom|hoe|leg uit|vertel meer|wat bedoel|meer|daarover|andere)/.test(low) && neutBrain.memoryContext.length > 0;
   const kernZoekterm = neutBrain.extractKeywords(vraag);
-  const zoekTerm = isDoorvraag ? `${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]} ${kernZoekterm}` : kernZoekterm;
+  const zoekTerm = isDoorvraag ? (neutBrain.memoryContext[neutBrain.memoryContext.length - 1] + " " + kernZoekterm) : kernZoekterm;
 
   const codeAntwoord = neutBrain.generateCodeResponse(low);
   const memHit = !isDoorvraag ? neutBrain.checkPretrainedMemory(low, kernZoekterm) : null;
   const enc = encodeURIComponent(zoekTerm);
-  const baseLinks = `<a href="https://google.com{enc}" target="_blank">🔍 Google</a> <a href="https://youtube.com{enc}" target="_blank">▶️ YouTube</a> <a href="https://github.com{enc}" target="_blank">💻 GitHub</a>`;
+  const baseLinks = '<a href="https://google.com' + enc + '" target="_blank">🔍 Google</a> ' +
+                    '<a href="https://youtube.com' + enc + '" target="_blank">▶️ YouTube</a> ' +
+                    '<a href="https://github.com' + enc + '" target="_blank">💻 GitHub</a>';
 
-  // ROUTING 1: Begroeting of directe Code-opdracht -> 0.01s uit voorgetraind brein
   if (["hallo", "hoi", "hey", "hi", "goedendag"].includes(low)) {
     const sec = ((performance.now() - t0) / 1000).toFixed(2);
-    const stats = `<div class="stats"><span class="badge badge-mem">VOORGETRAIND GEHEUGEN</span> ${neutBrain.knowledgeBase.size} kernconcepten | ${sec}s</div>`;
-    addMsg(`Hallo! Ik ben <b>Neut AI v5.0</b>. Mijn voorgetrainde geheugen én 40-bronnen scanner staan klaar.\n\nWaar kan ik je mee helpen?\n• <b>Directe antwoorden</b> uit mijn permanente geheugen (bijv. <i>"wat is neut"</i>)\n• <b>Live 40-bronnen onderzoek</b> met slimme relevantie-ranking\n• <b>Code & Games schrijven</b> (bijv. <i>"maak in neut een platformer game"</i>)`, "ai", baseLinks, stats);
+    const stats = '<div class="stats"><span class="badge badge-mem">VOORGETRAIND GEHEUGEN</span> ' + neutBrain.knowledgeBase.size + ' kernconcepten | ' + sec + 's</div>';
+    addMsg('Hallo! Ik ben <b>Neut AI v5.0</b>. Mijn voorgetrainde geheugen en 40-bronnen scanner staan klaar.\n\nWaar kan ik je mee helpen?\n• <b>Directe antwoorden</b> uit mijn permanente geheugen (bijv. <i>"wat is neut"</i>)\n• <b>Live 40-bronnen onderzoek</b> met slimme relevantie-ranking\n• <b>Code & Games schrijven</b> (bijv. <i>"maak in neut een platformer game"</i>)', "ai", baseLinks, stats);
     return;
   }
 
   if (codeAntwoord) {
     const sec = ((performance.now() - t0) / 1000).toFixed(2);
-    const stats = `<div class="stats"><span class="badge badge-mem">CODE ENGINE</span> Directe synthese | ${sec}s</div>`;
+    const stats = '<div class="stats"><span class="badge badge-mem">CODE ENGINE</span> Directe synthese | ' + sec + 's</div>';
     addMsg(codeAntwoord, "ai", baseLinks, stats);
-neutBrain.memoryContext.push(kernZoekterm);
-return;
-}
-// ROUTING 2: Bekend onderwerp in voorgetraind permanent geheugen -> direct antwoorden
-if (memHit) {
-const neuraleZin = neutBrain.generateSequence(memHit.key, 15);
-const sec = ((performance.now() - t0) / 1000).toFixed(2);
-const stats = <div class="stats"><span class="badge badge-mem">VOORGETRAIND GEHEUGEN</span> 0 webcalls nodig | ${sec}s</div>;
-addMsg(Dit weet ik direct uit mijn <b>voorgetrainde geheugen</b> over <b>"${memHit.key}"</b>:\n\n• ${memHit.info}\n\n🧠 <b>Neut Neurale Associatie:</b> <i>"${neuraleZin}..."</i>\n\n<i>Tip: Zeg "zoek actueel over ${memHit.key}" als je wilt dat ik alsnog 40 live bronnen scan.</i>, "ai", baseLinks, stats);
-neutBrain.memoryContext.push(memHit.key);
-return;
-}
-// ROUTING 3: Nieuw onderwerp -> Slimme voorselectie uit 40 live bronnen!
-const aiDiv = addMsg(
-<div id="prog-text">⚡ Slimme voorselectie: <b>0 / 40</b> bronnen gescand (0%)...</div><div class="progress-wrap"><div id="prog-bar" class="progress-bar"></div></div>,
-"ai"
-);
-const progText = aiDiv.querySelector("#prog-text");
-const progBar = aiDiv.querySelector("#prog-bar");
-const { candidates, topSelected, links, checkedCount } = await fetchSmart40Sources(zoekTerm, (done, total, label) => {
-const pct = Math.round((done / total) * 100);
-if (progText) progText.innerHTML = ⚡ Slimme voorselectie: <b>${done} / ${total}</b> bronnen gescand (${pct}%) • <i>${label}</i>;
-if (progBar) progBar.style.width = ${pct}%;
-});
-let trainedTokens = 0;
-topSelected.forEach(item => {
-trainedTokens += neutBrain.trainText(${item.title} ${item.snippet}, 0.35, 25);
-});
-// Sla het allerbeste resultaat permanent op in het voorgetrainde browser-geheugen!
-if (topSelected.length > 0) {
-neutBrain.saveFact(kernZoekterm, ${topSelected.title}: ${topSelected.snippet});
-}
-const kernWoord = kernZoekterm.split(/\s+/) || "neut";
-const neuraleZin = neutBrain.generateSequence(kernWoord, 16);
-let antwoord = "";
-if (topSelected.length > 0) {
-const bullets = topSelected.map(item => • <b>[${item.source} • Score ${item.score}] ${item.title}:</b> ${item.snippet}...).join("\n");
-const intro = isDoorvraag ? Vervolgonderzoek op <b>${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]}</b> (top ${topSelected.length} uit ${candidates.length} matches):\n\n : Uit <b>40 gescande bronnen</b> heb ik de <b>top ${topSelected.length} meest relevante</b> voorgeselecteerd over <b>"${kernZoekterm}"</b>:\n\n;
-antwoord = ${intro}${bullets}\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\n<i>💾 Opgeslagen in permanent geheugen (${neutBrain.knowledgeBase.size} onderwerpen).</i>;
-} else {
-antwoord = Ik heb <b>40 / 40</b> bronnen gescand, maar geen directe tekstmatch gevonden voor <b>"${kernZoekterm}"</b>.\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>;
-}
-neutBrain.memoryContext.push(kernZoekterm);
-if (neutBrain.memoryContext.length > 4) neutBrain.memoryContext.shift();
-const sec = ((performance.now() - t0) / 1000).toFixed(2);
-const stats = <div class="stats"><span class="badge badge-web">40 BRONNEN -> TOP ${topSelected.length}</span> ${trainedTokens} tokens getraind | Geheugen: ${neutBrain.knowledgeBase.size} items | ${sec}s</div>;
-aiDiv.innerHTML = ${stats}${antwoord}<div class="sources">${links}</div>;
-chat.scrollTop = chat.scrollHeight;
-});
+    neutBrain.memoryContext.push(kernZoekterm);
+    return;
+  }
 
+  if (memHit) {
+    const neuraleZin = neutBrain.generateSequence(memHit.key, 15);
+    const sec = ((performance.now() - t0) / 1000).toFixed(2);
+    const stats = '<div class="stats"><span class="badge badge-mem">VOORGETRAIND GEHEUGEN</span> 0 webcalls nodig | ' + sec + 's</div>';
+    addMsg('Dit weet ik direct uit mijn <b>voorgetrainde geheugen</b> over <b>"' + memHit.key + '"</b>:\n\n• ' + memHit.info + '\n\n🧠 <b>Neut Neurale Associatie:</b> <i>"' + neuraleZin + '..."</i>\n\n<i>Tip: Zeg "zoek actueel over ' + memHit.key + '" als je wilt dat ik alsnog 40 live bronnen scan.</i>', "ai", baseLinks, stats);
+    neutBrain.memoryContext.push(memHit.key);
+    return;
+  }
 
+  const aiDiv = addMsg(
+    '<div id="prog-text">⚡ Slimme voorselectie: <b>0 / 40</b> bronnen gescand (0%)...</div><div class="progress-wrap"><div id="prog-bar" class="progress-bar"></div></div>',
+    "ai"
+  );
+  const progText = aiDiv.querySelector("#prog-text");
+  const progBar = aiDiv.querySelector("#prog-bar");
 
+  const res = await fetchSmart40Sources(zoekTerm, (done, total, label) => {
+    const pct = Math.round((done / total) * 100);
+    if (progText) progText.innerHTML = '⚡ Slimme voorselectie: <b>' + done + ' / ' + total + '</b> bronnen gescand (' + pct + '%) • <i>' + label + '</i>';
+    if (progBar) progBar.style.width = pct + "%";
+  });
+
+  let trainedTokens = 0;
+  res.topSelected.forEach(item => {
+    trainedTokens += neutBrain.trainText(item.title + " " + item.snippet, 0.35, 25);
+  });
+
+  if (res.topSelected.length > 0) {
+    neutBrain.saveFact(kernZoekterm, res.topSelected.title + ": " + res.topSelected.snippet);
+  }
+
+  const kernWoord = kernZoekterm.split(/\s+/) || "neut";
+  const neuraleZin = neutBrain.generateSequence(kernWoord, 16);
+
+  let antwoord = "";
+  if (res.topSelected.length > 0) {
+    const bullets = res.topSelected.map(item => '• <b>[' + item.source + ' • Score ' + item.score + '] ' + item.title + ':</b> ' + item.snippet + '...').join("\n");
+    const intro = isDoorvraag ? 'Vervolgonderzoek op <b>' + neutBrain.memoryContext[neutBrain.memoryContext.length - 1] + '</b> (top ' + res.topSelected.length + ' uit ' + res.candidates.length + ' matches):\n\n' : 'Uit <b>40 gescande bronnen</b> heb ik de <b>top ' + res.topSelected.length + ' meest relevante</b> voorgeselecteerd over <b>"' + kernZoekterm + '"</b>:\n\n';
+    antwoord = intro + bullets + '\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"' + neuraleZin + '..."</i>\n\n<i>💾 Opgeslagen in permanent geheugen (' + neutBrain.knowledgeBase.size + ' onderwerpen).</i>';
+  } else {
+    antwoord = 'Ik heb <b>40 / 40</b> bronnen gescand, maar geen directe tekstmatch gevonden voor <b>"' + kernZoekterm + '"</b>.\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"' + neuraleZin + '..."</i>';
+  }
+
+  neutBrain.memoryContext.push(kernZoekterm);
+  if (neutBrain.memoryContext.length > 4) neutBrain.memoryContext.shift();
+
+  const sec = ((performance.now() - t0) / 1000).toFixed(2);
+  const stats = '<div class="stats"><span class="badge badge-web">40 BRONNEN -> TOP ' + res.topSelected.length + '</span> ' + trainedTokens + ' tokens getraind | Geheugen: ' + neutBrain.knowledgeBase.size + ' items | ' + sec + 's</div>';
+  aiDiv.innerHTML = stats + antwoord + '<div class="sources">' + res.links + '</div>';
+  chat.scrollTop = chat.scrollHeight;
+});
+</script>
+</body>
+</html>
