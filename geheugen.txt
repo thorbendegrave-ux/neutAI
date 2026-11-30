@@ -1,0 +1,5 @@
+﻿Jij: wie ben jij
+AI: Ik ben Neut AI v5.0, gehost op GitHub Pages en getraind via internet!
+
+Jij: wat is neut
+AI: Neut is mijn eigen ontwikkelde taal en AI-project.
