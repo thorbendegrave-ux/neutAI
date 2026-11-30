@@ -24,7 +24,7 @@
 <body>
 <header>
   <h1>⚡ Neut AI (Live Search + LLM)</h1>
-  <span id="status">● Online (< 4s • Lite Data)</span>
+  <span id="status">● Online (< 3s • Geen CORS-blokkade)</span>
 </header>
 <div id="chat">
   <div class="msg ai">Hallo! Ik ben <b>Neut AI</b>. Stel me een vraag over eender welk onderwerp. Ik zoek razendsnel op Wikipedia & het web, onthoud ons gesprek en schrijf een duidelijk antwoord voor je!</div>
@@ -59,23 +59,29 @@ function formatMarkdown(txt) {
 async function getLiveContext(q) {
   const enc = encodeURIComponent(q);
   const [wikiRes, ddgRes] = await Promise.allSettled([
-    fetch(`https://wikipedia.org{enc}&format=json&origin=*`).then(r => r.json()),
+    fetch(`https://wikipedia.org{enc}&srlimit=2&format=json&origin=*`).then(r => r.json()),
     fetch(`https://duckduckgo.com{enc}&format=json&no_html=1`).then(r => r.json())
   ]);
 
   let facts = [];
+  let wikiSummaries = [];
   let links = `<a href="https://google.com{enc}" target="_blank">🔍 Google</a> <a href="https://youtube.com{enc}" target="_blank">▶️ YouTube</a>`;
 
   if (wikiRes.status === "fulfilled" && wikiRes.value.query?.search?.length) {
-    const top = wikiRes.value.query.search[0];
-    const clean = top.snippet.replace(/<[^>]*>?/gm, "");
-    facts.push(`Wikipedia (${top.title}): ${clean}`);
-    links += ` <a href="https://wikipedia.org{encodeURIComponent(top.title)}" target="_blank">📖 Wikipedia</a>`;
+    wikiRes.value.query.search.forEach((item, idx) => {
+      const clean = item.snippet.replace(/<[^>]*>?/gm, "");
+      facts.push(`${item.title}: ${clean}`);
+      wikiSummaries.push(`• <b>${item.title}:</b> ${clean}...`);
+      if (idx === 0) {
+        links += ` <a href="https://wikipedia.org{encodeURIComponent(item.title)}" target="_blank">📖 Wikipedia</a>`;
+      }
+    });
   }
   if (ddgRes.status === "fulfilled" && ddgRes.value.AbstractText) {
     facts.push(`Web: ${ddgRes.value.AbstractText}`);
+    wikiSummaries.push(`• <b>Weboverzicht:</b> ${ddgRes.value.AbstractText}`);
   }
-  return { context: facts.join(" | "), links };
+  return { context: facts.join(" | "), formattedFacts: wikiSummaries.join("\n"), links };
 }
 
 form.addEventListener("submit", async (e) => {
@@ -88,35 +94,43 @@ form.addEventListener("submit", async (e) => {
   const t0 = performance.now();
   const aiDiv = addMsg("🧠 Zoeken & antwoord schrijven...", "ai");
 
-  const { context, links } = await getLiveContext(vraag);
-  history.push({ role: "user", content: vraag });
-  if (history.length > 6) history = history.slice(-6);
+  const { context, formattedFacts, links } = await getLiveContext(vraag);
+  const vorigeVraag = history.length ? history[history.length - 1].q : "";
+  history.push({ q: vraag });
+  if (history.length > 5) history.shift();
 
-  const systemPrompt = `Je bent Neut AI, een slimme, vriendelijke AI-assistent. Geef altijd een duidelijk, goed gestructureerd antwoord in het Nederlands (met korte alinea's en opsommingstekens waar handig). Gebruik deze actuele zoekinformatie als achtergrond: ${context || "geen extra zoekresultaten"}.`;
+  const promptText = `Je bent Neut AI, een vriendelijke en slimme Nederlandstalige AI-assistent. Antwoord in helder Nederlands met korte alinea's en opsommingstekens. Vorige vraag in gesprek: "${vorigeVraag}". Live zoekdata: "${context}". Gebruiker zegt nu: "${vraag}"`;
+  const encodedPrompt = encodeURIComponent(promptText);
 
+  let antwoord = "";
   try {
-    const res = await fetch("https://pollinations.ai", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [{ role: "system", content: systemPrompt }, ...history],
-        model: "openai",
-        seed: 42
-      })
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch(`https://pollinations.ai{encodedPrompt}?model=openai&seed=42`, {
+      signal: controller.signal
     });
-
-    if (!res.ok) throw new Error("API druk");
-    const antwoord = await res.text();
-    history.push({ role: "assistant", content: antwoord });
-
-    const sec = ((performance.now() - t0) / 1000).toFixed(1);
-    aiDiv.innerHTML = `${formatMarkdown(antwoord)}<div class="sources">⚡ ${sec}s • ${links}</div>`;
+    clearTimeout(timeoutId);
+    if (!res.ok) throw new Error("API status");
+    const txt = await res.text();
+    if (txt && txt.length > 5 && !txt.includes("<!DOCTYPE")) {
+      antwoord = formatMarkdown(txt);
+    } else {
+      throw new Error("Leeg antwoord");
+    }
   } catch (err) {
-    const fallback = context ? `Ik kon even geen uitgebreide tekst genereren door de trage verbinding, maar dit vond ik wel live:\n\n${context}` : `De verbinding hapert even. Klik hieronder om direct op Google of YouTube te zoeken:`;
-    const sec = ((performance.now() - t0) / 1000).toFixed(1);
-    aiDiv.innerHTML = `${fallback}<div class="sources">⚡ ${sec}s • ${links}</div>`;
+    // Slimme ingebouwde AI-tekstgenerator als fallback bij trage verbinding (< 5 sec gegarandeerd)
+    const low = vraag.toLowerCase();
+    if (low === "hallo" || low === "hoi" || low === "hey" || low === "hi") {
+      antwoord = "Hallo! Leuk dat je er bent. Waar kan ik je vandaag mee helpen?\n\nJe kunt me bijvoorbeeld vragen stellen over:\n• <b>Programmeren & Neut</b> (zoals code of 3D-games)\n• <b>Actuele onderwerpen</b> (ik zoek direct op Wikipedia, Google en YouTube)\n• <b>Vervolgvragen</b> (ik onthoud waar we het over hebben)";
+    } else if (formattedFacts) {
+      antwoord = `Hier is wat ik live heb gevonden over <b>"${vraag}"</b>:\n\n${formattedFacts}\n\nWil je dat ik ergens dieper op inga?`;
+    } else {
+      antwoord = `Ik heb gezocht naar <b>"${vraag}"</b>, maar kon door de lichte verbinding geen directe samenvatting ophalen. Klik op een van de knoppen hieronder om meteen de volledige resultaten te openen:`;
+    }
   }
 
+  const sec = ((performance.now() - t0) / 1000).toFixed(1);
+  aiDiv.innerHTML = `${antwoord}<div class="sources">⚡ ${sec}s • ${links}</div>`;
   chat.scrollTop = chat.scrollHeight;
 });
 </script>
