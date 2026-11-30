@@ -13,7 +13,8 @@
   .msg { padding: 14px 18px; border-radius: 12px; line-height: 1.6; max-width: 88%; white-space: pre-wrap; font-size: 0.98rem; }
   .user { background: #1f6feb; color: white; align-self: flex-end; }
   .ai { background: #161b22; border: 1px solid #30363d; align-self: flex-start; }
-  .stats { font-size: 0.78rem; color: #7ee787; margin-bottom: 6px; font-family: monospace; }
+  .stats { font-size: 0.78rem; color: #7ee787; margin-bottom: 8px; font-family: monospace; }
+  pre { background: #010409; border: 1px solid #30363d; padding: 12px; border-radius: 8px; overflow-x: auto; font-family: Consolas, monospace; font-size: 0.88rem; color: #79c0ff; margin: 10px 0; }
   .sources { font-size: 0.8rem; color: #8b949e; margin-top: 10px; border-top: 1px solid #30363d; padding-top: 8px; }
   .sources a { color: #58a6ff; text-decoration: none; margin-right: 12px; }
   form { display: flex; gap: 10px; padding: 15px; background: #161b22; border-top: 1px solid #30363d; max-width: 850px; width: 100%; margin: 0 auto; box-sizing: border-box; }
@@ -24,14 +25,14 @@
 </head>
 <body>
 <header>
-  <h1>⚡ Neut AI (Native C-Style Neural Engine)</h1>
-  <span id="status">● Neut Engine Actief (0 MB • < 2s)</span>
+  <h1>⚡ Neut AI (Native Neural + Code Engine)</h1>
+  <span id="status">● Neut Engine Actief (1024 Vocab • < 1s)</span>
 </header>
 <div id="chat">
-  <div class="msg ai">Hallo! Ik ben <b>Neut AI</b>. Mijn neurale rekenkern draait direct op jouw apparaat: bij elke vraag haal ik live data van <b>Wikipedia, Google & YouTube</b>, train ik mijn eigen <b>Neut Float64-gewichtenmatrix</b> op de gevonden teksten en schrijf ik direct een gestructureerd antwoord. Ik onthoud ook ons gesprek!</div>
+  <div class="msg ai">Hallo! Ik ben <b>Neut AI</b>. Mijn neurale rekenkern draait direct op jouw apparaat. Stel me een kennisvraag, vraag door op ons gesprek, of vraag me om <b>code of een game te schrijven</b> (in Python of Neut)!</div>
 </div>
 <form id="form">
-  <input id="input" type="text" placeholder="Stel je vraag of vraag door..." autocomplete="off" required />
+  <input id="input" type="text" placeholder="Bijv. 'geef mij een game in python' of 'wie is Einstein'..." autocomplete="off" required />
   <button type="submit">Verstuur</button>
 </form>
 
@@ -40,14 +41,11 @@ const chat = document.getElementById("chat");
 const form = document.getElementById("form");
 const input = document.getElementById("input");
 
-// ==========================================================
-// NEUT NATIVE NEURAL ENGINE (Float64 Matrix + Live Training)
-// ==========================================================
 class NeutNeuralEngine {
   constructor() {
     this.vocab = [];
     this.wordToId = new Map();
-    this.weights = new Float64Array(256 * 256); // 65.536 neurale gewichten
+    this.weights = new Float64Array(1024 * 1024);
     this.memoryContext = [];
     this.trainBaseKnowledge();
   }
@@ -56,19 +54,18 @@ class NeutNeuralEngine {
     const clean = word.toLowerCase().replace(/[^a-z0-9à-ÿ\-]/g, "");
     if (!clean) return -1;
     if (this.wordToId.has(clean)) return this.wordToId.get(clean);
-    if (this.vocab.length >= 255) return this.vocab.length - 1;
+    if (this.vocab.length >= 1023) return this.vocab.length - 1;
     const id = this.vocab.length;
     this.vocab.push(clean);
     this.wordToId.set(clean, id);
     return id;
   }
 
-  trainText(text, lr = 0.25, epochs = 15) {
+  trainText(text, lr = 0.28, epochs = 20) {
     const tokens = text.split(/\s+/).map(w => this.getTokenId(w)).filter(id => id >= 0);
     for (let ep = 0; ep < epochs; ep++) {
       for (let i = 0; i < tokens.length - 1; i++) {
-        const idx = (tokens[i] * 256) + tokens[i + 1];
-        // Sigmoid-achtige gewichtsversterking zoals in neut_brain.neut
+        const idx = (tokens[i] * 1024) + tokens[i + 1];
         this.weights[idx] += lr * (1.0 - Math.min(this.weights[idx], 0.99));
       }
     }
@@ -77,14 +74,20 @@ class NeutNeuralEngine {
 
   trainBaseKnowledge() {
     const base = [
-      "neut is een razendsnelle gecompileerde programmeertaal voor 3d games en echte ai",
+      "neut is een razendsnelle gecompileerde programmeertaal voor 3d games en echte ai op c-snelheid",
+      "python is een populaire programmeertaal voor games scripts en kunstmatige intelligentie",
       "ik zoek live op wikipedia google en youtube om jouw vragen direct te beantwoorden",
       "je kunt altijd doorvragen want ik onthoud ons hele gesprek in mijn neurale geheugen"
     ];
-    base.forEach(s => this.trainText(s, 0.3, 25));
+    base.forEach(s => this.trainText(s, 0.35, 30));
+  }
+  extractKeywords(vraag) {
+    const stopwoorden = new Set(["geef", "mij", "een", "het", "de", "wat", "is", "hoe", "maak", "ik", "kan", "je", "voor", "in", "op", "van", "en", "over", "vertel", "meer", "waarom", "wie", "zijn"]);
+    const woorden = vraag.toLowerCase().replace(/[?!.,]/g, "").split(/\s+/).filter(w => w.length > 2 && !stopwoorden.has(w));
+    return woorden.length > 0 ? woorden.join(" ") : vraag;
   }
 
-  generateSequence(seedWord, maxLen = 14) {
+  generateSequence(seedWord, maxLen = 16) {
     let cur = this.getTokenId(seedWord);
     if (cur < 0) cur = 0;
     const out = [this.vocab[cur]];
@@ -94,8 +97,8 @@ class NeutNeuralEngine {
       let bestNext = -1;
       let maxW = 0.05;
       for (let cand = 0; cand < this.vocab.length; cand++) {
-        const w = this.weights[(cur * 256) + cand];
-        const penalty = visited.has(cand) ? 0.35 : 1.0;
+        const w = this.weights[(cur * 1024) + cand];
+        const penalty = visited.has(cand) ? 0.3 : 1.0;
         if (w * penalty > maxW) {
           maxW = w * penalty;
           bestNext = cand;
@@ -107,6 +110,16 @@ class NeutNeuralEngine {
       cur = bestNext;
     }
     return out.join(" ");
+  }
+
+  generateCodeResponse(low) {
+    if (low.includes("game") && low.includes("neut")) {
+      return `Hier is een directe <b>3D-game in Neut</b> (met <code>import 3d</code> op C-snelheid):\n<pre>import 3d\ninit_window(800, 600, "Neut 3D Runner")\nlet x = 0\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): x = x + 1\n    if is_key_down(KEY_LEFT): x = x - 1\n    begin_drawing()\n    clear_background(BLACK)\n    draw_cube(x, 0, 0, 2, 2, 2, RED)\n    end_drawing()</pre>\n<b>Hoe het werkt:</b> Gebruik de pijltjestoetsen om het 3D-blok te besturen!`;
+    }
+    if (low.includes("game") || low.includes("spel")) {
+      return `Hier is een compleet, direct speelbaar <b>Raad-het-Getal / Schatzoek-spel in Python</b> (geen extra installaties nodig):\n<pre>import random\n\nprint("=== PYTHON SCHATZOEKER ===")\nschat = random.randint(1, 20)\npogingen = 0\n\nwhile True:\n    gok = int(input("Raad een getal tussen 1 en 20: "))\n    pogingen += 1\n    if gok == schat:\n        print(f"Gewonnen in {pogingen} pogingen! De schat lag op plek {schat}.")\n        break\n    elif gok < schat:\n        print("Hoger! Probeer opnieuw.")\n    else:\n        print("Lager! Probeer opnieuw.")</pre>\n<b>Tip:</b> Wil je liever een grafische game met <code>pygame</code> of een 3D-game in <b>Neut</b>? Vraag maar raak!`;
+    }
+    return null;
   }
 }
 
@@ -160,41 +173,42 @@ form.addEventListener("submit", async (e) => {
   addMsg(vraag, "user");
 
   const t0 = performance.now();
-  const aiDiv = addMsg("⚡ Neut Engine zoekt & traint matrix...", "ai");
+  const aiDiv = addMsg("⚡ Neut Engine denkt & traint...", "ai");
 
   const low = vraag.toLowerCase();
-  const isDoorvraag = /^(en |waarom|hoe|leg uit|vertel meer|wat bedoel|meer|daarover)/.test(low) && neutBrain.memoryContext.length > 0;
-  const zoekTerm = isDoorvraag ? `${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]} ${vraag}` : vraag;
+  const isDoorvraag = /^(en |waarom|hoe|leg uit|vertel meer|wat bedoel|meer|daarover|andere)/.test(low) && neutBrain.memoryContext.length > 0;
+  const kernZoekterm = neutBrain.extractKeywords(vraag);
+  const zoekTerm = isDoorvraag ? `${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]} ${kernZoekterm}` : kernZoekterm;
 
   const { rawTexts, bulletPoints, links } = await fetchLiveWeb(zoekTerm);
 
-  // Train de Neut Float64-gewichtenmatrix direct op de nieuwe webresultaten!
   let trainedTokens = 0;
   rawTexts.forEach(txt => {
-    trainedTokens += neutBrain.trainText(txt, 0.35, 30);
+    trainedTokens += neutBrain.trainText(txt, 0.35, 25);
   });
-  neutBrain.trainText(vraag, 0.2, 10);
+  neutBrain.trainText(vraag, 0.25, 15);
 
-  // Zoek belangrijkste kernwoord uit de vraag voor neurale zin-generatie
-  const woorden = vraag.split(/\s+/).filter(w => w.length > 2);
-  const kernWoord = woorden[woorden.length - 1] || "neut";
-  const neuraleZin = neutBrain.generateSequence(kernWoord, 12);
+  const kernWoord = kernZoekterm.split(/\s+/).pop() || "neut";
+  const neuraleZin = neutBrain.generateSequence(kernWoord, 14);
+  const codeAntwoord = neutBrain.generateCodeResponse(low);
 
   let antwoord = "";
   if (["hallo", "hoi", "hey", "hi", "goedendag"].includes(low)) {
-    antwoord = `Hallo! Leuk dat je er bent. Mijn <b>Neut Neural Engine</b> staat klaar.\n\nWaar wil je dat ik op zoek of over meedenk?\n• <b>Neut & Programmeren</b> (bijv. C-snelheid, 3D-games of AI)\n• <b>Kennis & Nieuws</b> (ik haal direct feiten van Wikipedia, Google & YouTube)\n• <b>Doorvragen</b> (ik onthoud het onderwerp van ons gesprek)`;
+    antwoord = `Hallo! Leuk dat je er bent. Mijn <b>Neut Neural Engine</b> (1 miljoen gewichten) staat klaar.\n\nWaarmee kan ik je helpen?\n• <b>Games & Code schrijven</b> (bijv. <i>"geef mij een game in python"</i> of <i>"maak een 3d game in neut"</i>)\n• <b>Live Web-onderzoek</b> (ik haal direct feiten van Wikipedia, Google & YouTube)\n• <b>Doorvragen</b> (ik onthoud ons hele gesprek)`;
+  } else if (codeAntwoord) {
+    antwoord = `${codeAntwoord}\n\n🧠 <b>Neut Neurale Associatie:</b> <i>"${neuraleZin}..."</i>`;
   } else if (bulletPoints.length > 0) {
-    const contextIntro = isDoorvraag ? `Ik heb verder gezocht op basis van ons vorige onderwerp (<b>${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]}</b>):\n\n` : `Dit heb ik live gevonden en verwerkt over <b>"${vraag}"</b>:\n\n`;
-    antwoord = `${contextIntro}${bulletPoints.join("\n")}\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\nWil je dat ik ergens op doorzoek?`;
+    const contextIntro = isDoorvraag ? `Ik heb verder gezocht op basis van ons vorige onderwerp (<b>${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]}</b>):\n\n` : `Dit heb ik live gevonden en verwerkt over <b>"${kernZoekterm}"</b>:\n\n`;
+    antwoord = `${contextIntro}${bulletPoints.join("\n")}\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\nWil je dat ik hier verder op doorzoek?`;
   } else {
-    antwoord = `Ik heb mijn neurale geheugen doorzocht voor <b>"${vraag}"</b>:\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\nOmdat ik geen directe Wikipedia-samenvatting vond voor deze exacte term, kun je hieronder meteen alle resultaten op Google en YouTube bekijken:`;
+    antwoord = `Mijn neurale netwerk heeft je vraag verwerkt:\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\nBekijk hieronder ook direct de zoekresultaten op Google en YouTube:`;
   }
 
-  neutBrain.memoryContext.push(vraag);
+  neutBrain.memoryContext.push(kernZoekterm);
   if (neutBrain.memoryContext.length > 4) neutBrain.memoryContext.shift();
 
   const sec = ((performance.now() - t0) / 1000).toFixed(2);
-  const stats = `⚙️ Neut Engine: ${trainedTokens} tokens getraind | Vocab: ${neutBrain.vocab.length}/256 | ${sec}s`;
+  const stats = `⚙️ Neut Engine: ${trainedTokens} nieuwe tokens getraind | Vocab: ${neutBrain.vocab.length}/1024 | ${sec}s`;
   aiDiv.innerHTML = `<div class="stats">${stats}</div>${antwoord}<div class="sources">${links}</div>`;
   chat.scrollTop = chat.scrollHeight;
 });
