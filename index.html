@@ -333,10 +333,10 @@ form.addEventListener("submit", async (e) => {
   });
 
   if (res.topSelected.length > 0) {
-    neutBrain.saveFact(kernZoekterm, res.topSelected.title + ": " + res.topSelected.snippet);
+    neutBrain.saveFact(kernZoekterm, res.topSelected[0].title + ": " + res.topSelected[0].snippet);
   }
 
-  const kernWoord = kernZoekterm.split(/\s+/) || "neut";
+  const kernWoord = kernZoekterm.split(/\s+/)[0] || "neut";
   const neuraleZin = neutBrain.generateSequence(kernWoord, 16);
 
   let antwoord = "";
@@ -359,3 +359,4 @@ form.addEventListener("submit", async (e) => {
 </script>
 </body>
 </html>
+
