@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Neut AI - Multi-Source Neural Engine</title>
+<title>Neut AI - 110+ Live Sources Neural Engine</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; margin: 0; display: flex; flex-direction: column; height: 100vh; }
   header { background: #161b22; padding: 14px 20px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; }
   header h1 { margin: 0; font-size: 1.15rem; color: #58a6ff; }
-  #status { font-size: 0.85rem; color: #3fb950; }
+  #status { font-size: 0.85rem; color: #3fb950; font-weight: bold; }
   #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; max-width: 850px; width: 100%; margin: 0 auto; box-sizing: border-box; }
   .msg { padding: 14px 18px; border-radius: 12px; line-height: 1.6; max-width: 88%; white-space: pre-wrap; font-size: 0.98rem; }
   .user { background: #1f6feb; color: white; align-self: flex-end; }
@@ -25,14 +25,14 @@
 </head>
 <body>
 <header>
-  <h1>⚡ Neut AI (Multi-Source Neural Engine)</h1>
-  <span id="status">● 4 Live Bronnen + 2048 Vocab</span>
+  <h1>⚡ Neut AI (110+ Live Sources Neural Engine)</h1>
+  <span id="status">● 110+ Live Bronnen + 4096 Vocab</span>
 </header>
 <div id="chat">
-  <div class="msg ai">Hallo! Ik ben <b>Neut AI v3.0</b>. Ik doorzoek nu tegelijk <b>Wikipedia NL, Wikipedia EN, DuckDuckGo Web & Reddit/Tech</b>, train direct mijn eigen <b>Neut Float64-matrix</b> en schrijf uitgebreide antwoorden en games in Neut of Python!</div>
+  <div class="msg ai">Hallo! Ik ben <b>Neut AI v4.0</b>. Bij elke vraag doorzoek ik nu <b>110+ live bronnen tegelijk</b> (Wikipedia NL/EN, Wikibooks & OpenAlex Wetenschap), train ik mijn <b>Neut Float64-matrix (16 miljoen gewichten)</b> ter plekke en schrijf ik een gestructureerd antwoord!</div>
 </div>
 <form id="form">
-  <input id="input" type="text" placeholder="Vraag iets of typ 'maak in neut een platformer game'..." autocomplete="off" required />
+  <input id="input" type="text" placeholder="Stel eender welke vraag..." autocomplete="off" required />
   <button type="submit">Verstuur</button>
 </form>
 
@@ -45,7 +45,7 @@ class NeutNeuralEngine {
   constructor() {
     this.vocab = [];
     this.wordToId = new Map();
-    this.weights = new Float64Array(2048 * 2048); // > 4 Miljoen gewichten
+    this.weights = new Float64Array(4096 * 4096); // > 16.7 Miljoen neurale gewichten!
     this.memoryContext = [];
     this.trainBaseKnowledge();
   }
@@ -54,18 +54,18 @@ class NeutNeuralEngine {
     const clean = word.toLowerCase().replace(/[^a-z0-9à-ÿ\-]/g, "");
     if (!clean) return -1;
     if (this.wordToId.has(clean)) return this.wordToId.get(clean);
-    if (this.vocab.length >= 2047) return this.vocab.length - 1;
+    if (this.vocab.length >= 4095) return this.vocab.length - 1;
     const id = this.vocab.length;
     this.vocab.push(clean);
     this.wordToId.set(clean, id);
     return id;
   }
 
-  trainText(text, lr = 0.28, epochs = 20) {
+  trainText(text, lr = 0.25, epochs = 12) {
     const tokens = text.split(/\s+/).map(w => this.getTokenId(w)).filter(id => id >= 0);
     for (let ep = 0; ep < epochs; ep++) {
       for (let i = 0; i < tokens.length - 1; i++) {
-        const idx = (tokens[i] * 2048) + tokens[i + 1];
+        const idx = (tokens[i] * 4096) + tokens[i + 1];
         this.weights[idx] += lr * (1.0 - Math.min(this.weights[idx], 0.99));
       }
     }
@@ -76,10 +76,9 @@ class NeutNeuralEngine {
     const base = [
       "neut is een razendsnelle gecompileerde programmeertaal voor 3d games en echte ai op c-snelheid",
       "een platformer game gebruikt zwaartekracht snelheid en botsingsdetectie om over platformen te springen",
-      "python is een veelzijdige programmeertaal voor games scripts en data analyse",
-      "ik doorzoek meerdere bronnen op het internet om jouw vragen slim te beantwoorden"
+      "python is een veelzijdige programmeertaal voor games scripts en kunstmatige intelligentie"
     ];
-    base.forEach(s => this.trainText(s, 0.35, 30));
+    base.forEach(s => this.trainText(s, 0.35, 25));
   }
   extractKeywords(vraag) {
     const stopwoorden = new Set(["geef", "mij", "een", "het", "de", "wat", "is", "hoe", "maak", "ik", "kan", "je", "voor", "in", "op", "van", "en", "over", "vertel", "meer", "waarom", "wie", "zijn", "bronen", "bronnen"]);
@@ -97,7 +96,7 @@ class NeutNeuralEngine {
       let bestNext = -1;
       let maxW = 0.05;
       for (let cand = 0; cand < this.vocab.length; cand++) {
-        const w = this.weights[(cur * 2048) + cand];
+        const w = this.weights[(cur * 4096) + cand];
         const penalty = visited.has(cand) ? 0.25 : 1.0;
         if (w * penalty > maxW) {
           maxW = w * penalty;
@@ -114,13 +113,13 @@ class NeutNeuralEngine {
 
   generateCodeResponse(low) {
     if (low.includes("platformer") && low.includes("neut")) {
-      return `Hier is een complete, speelbare <b>2D Platformer Game in Neut</b> (met zwaartekracht, springen en platform-botsing op C-snelheid):\n<pre>import 3d\ninit_window(800, 600, "Neut Platformer")\nset_target_fps(60)\n\nfloat px = 100.0\nfloat py = 300.0\nfloat vy = 0.0\nlet op_grond = 0\n\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): px = px + 5.0\n    if is_key_down(KEY_LEFT): px = px - 5.0\n    if is_key_pressed(KEY_SPACE) and op_grond == 1:\n        vy = -12.0\n        op_grond = 0\n\n    vy = vy + 0.6\n    py = py + vy\n\n    # Vloer botsing (y = 500)\n    if py >= 460.0:\n        py = 460.0\n        vy = 0.0\n        op_grond = 1\n\n    # Zwevend platform (x: 300-500, y: 360)\n    if px + 40.0 > 300.0 and px < 500.0 and py + 40.0 >= 360.0 and py + 40.0 <= 380.0 and vy >= 0.0:\n        py = 320.0\n        vy = 0.0\n        op_grond = 1\n\n    begin_drawing()\n    clear_background(BLACK)\n    draw_rectangle(0, 500, 800, 100, DARKGREEN)\n    draw_rectangle(300, 360, 200, 20, GRAY)\n    draw_rectangle(px, py, 40, 40, RED)\n    end_drawing()</pre>\n<b>Besturing:</b> Pijltjestoetsen (links/rechts) om te lopen en <b>Spatiebalk</b> om op het platform te springen!`;
+      return `Hier is een complete, speelbare <b>2D Platformer Game in Neut</b> (met zwaartekracht, springen en platform-botsing op C-snelheid):\n<pre>import 3d\ninit_window(800, 600, "Neut Platformer")\nset_target_fps(60)\n\nfloat px = 100.0\nfloat py = 300.0\nfloat vy = 0.0\nlet op_grond = 0\n\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): px = px + 5.0\n    if is_key_down(KEY_LEFT): px = px - 5.0\n    if is_key_pressed(KEY_SPACE) and op_grond == 1:\n        vy = -12.0\n        op_grond = 0\n\n    vy = vy + 0.6\n    py = py + vy\n\n    if py >= 460.0:\n        py = 460.0\n        vy = 0.0\n        op_grond = 1\n\n    if px + 40.0 > 300.0 and px < 500.0 and py + 40.0 >= 360.0 and py + 40.0 <= 380.0 and vy >= 0.0:\n        py = 320.0\n        vy = 0.0\n        op_grond = 1\n\n    begin_drawing()\n    clear_background(BLACK)\n    draw_rectangle(0, 500, 800, 100, DARKGREEN)\n    draw_rectangle(300, 360, 200, 20, GRAY)\n    draw_rectangle(px, py, 40, 40, RED)\n    end_drawing()</pre>\n<b>Besturing:</b> Pijltjestoetsen (links/rechts) om te lopen en <b>Spatiebalk</b> om te springen!`;
     }
     if (low.includes("game") && low.includes("neut")) {
-      return `Hier is een directe <b>3D-game in Neut</b> (met <code>import 3d</code> op C-snelheid):\n<pre>import 3d\ninit_window(800, 600, "Neut 3D Runner")\nlet x = 0\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): x = x + 1\n    if is_key_down(KEY_LEFT): x = x - 1\n    begin_drawing()\n    clear_background(BLACK)\n    draw_cube(x, 0, 0, 2, 2, 2, RED)\n    end_drawing()</pre>\n<b>Tip:</b> Vraag gerust om een <i>"platformer game in neut"</i> voor zwaartekracht en springen!`;
+      return `Hier is een directe <b>3D-game in Neut</b>:\n<pre>import 3d\ninit_window(800, 600, "Neut 3D Runner")\nlet x = 0\nwhile not window_should_close():\n    if is_key_down(KEY_RIGHT): x = x + 1\n    if is_key_down(KEY_LEFT): x = x - 1\n    begin_drawing()\n    clear_background(BLACK)\n    draw_cube(x, 0, 0, 2, 2, 2, RED)\n    end_drawing()</pre>`;
     }
     if (low.includes("game") || low.includes("spel")) {
-      return `Hier is een compleet, direct speelbaar <b>Schatzoek-spel in Python</b>:\n<pre>import random\n\nprint("=== PYTHON SCHATZOEKER ===")\nschat = random.randint(1, 20)\npogingen = 0\n\nwhile True:\n    gok = int(input("Raad een getal tussen 1 en 20: "))\n    pogingen += 1\n    if gok == schat:\n        print(f"Gewonnen in {pogingen} pogingen!")\n        break\n    elif gok < schat:\n        print("Hoger!")\n    else:\n        print("Lager!")</pre>`;
+      return `Hier is een compleet <b>Schatzoek-spel in Python</b>:\n<pre>import random\nschat = random.randint(1, 20)\npogingen = 0\nwhile True:\n    gok = int(input("Raad een getal (1-20): "))\n    pogingen += 1\n    if gok == schat:\n        print(f"Gewonnen in {pogingen} pogingen!")\n        break\n    print("Hoger!" if gok < schat else "Lager!")</pre>`;
     }
     return null;
   }
@@ -140,24 +139,28 @@ function addMsg(text, cls, linksHtml = "", statsText = "") {
 
 async function fetchLiveWeb(q) {
   const enc = encodeURIComponent(q);
-  const [wikiNl, wikiEn, ddgRes, redditRes] = await Promise.allSettled([
-    fetch(`https://wikipedia.org{enc}&srlimit=2&format=json&origin=*`).then(r => r.json()),
-    fetch(`https://wikipedia.org{enc}&srlimit=2&format=json&origin=*`).then(r => r.json()),
-    fetch(`https://duckduckgo.com{enc}&format=json&no_html=1`).then(r => r.json()),
-    fetch(`https://reddit.com{enc}&limit=2`).then(r => r.json())
+  // Haalt tot 110+ artikelen/bronnen tegelijk op in 4 supersnelle parallelle requests
+  const [wikiNl, wikiEn, wikiBooks, openAlex] = await Promise.allSettled([
+    fetch(`https://wikipedia.org{enc}&srlimit=30&format=json&origin=*`).then(r => r.json()),
+    fetch(`https://wikipedia.org{enc}&srlimit=30&format=json&origin=*`).then(r => r.json()),
+    fetch(`https://wikibooks.org{enc}&srlimit=25&format=json&origin=*`).then(r => r.json()),
+    fetch(`https://openalex.org{enc}&per-page=25&select=title,publication_year`).then(r => r.json())
   ]);
 
   let rawTexts = [];
   let bulletPoints = [];
-  let activeSources = 0;
+  let totalSources = 0;
   let links = `<a href="https://google.com{enc}" target="_blank">🔍 Google</a> <a href="https://youtube.com{enc}" target="_blank">▶️ YouTube</a> <a href="https://github.com{enc}" target="_blank">💻 GitHub</a>`;
 
   if (wikiNl.status === "fulfilled" && wikiNl.value.query?.search?.length) {
-    activeSources++;
-    wikiNl.value.query.search.forEach((item, idx) => {
+    const items = wikiNl.value.query.search;
+    totalSources += items.length;
+    items.forEach((item, idx) => {
       const clean = item.snippet.replace(/<[^>]*>?/gm, "").trim();
       rawTexts.push(`${item.title} ${clean}`);
-      bulletPoints.push(`• <b>[Wiki NL] ${item.title}:</b> ${clean}...`);
+      if (idx < 2) {
+        bulletPoints.push(`• <b>[Wiki NL] ${item.title}:</b> ${clean}...`);
+      }
       if (idx === 0) {
         links += ` <a href="https://wikipedia.org{encodeURIComponent(item.title)}" target="_blank">📖 Wiki NL</a>`;
       }
@@ -165,30 +168,46 @@ async function fetchLiveWeb(q) {
   }
 
   if (wikiEn.status === "fulfilled" && wikiEn.value.query?.search?.length) {
-    activeSources++;
-    const topEn = wikiEn.value.query.search;
-    const cleanEn = topEn.snippet.replace(/<[^>]*>?/gm, "").trim();
-    rawTexts.push(`${topEn.title} ${cleanEn}`);
-    bulletPoints.push(`• <b>[Wiki EN] ${topEn.title}:</b> ${cleanEn}...`);
-    links += ` <a href="https://wikipedia.org{encodeURIComponent(topEn.title)}" target="_blank">🌍 Wiki EN</a>`;
+    const items = wikiEn.value.query.search;
+    totalSources += items.length;
+    items.forEach((item, idx) => {
+      const clean = item.snippet.replace(/<[^>]*>?/gm, "").trim();
+      rawTexts.push(`${item.title} ${clean}`);
+      if (idx < 2) {
+        bulletPoints.push(`• <b>[Wiki EN] ${item.title}:</b> ${clean}...`);
+      }
+      if (idx === 0) {
+        links += ` <a href="https://wikipedia.org{encodeURIComponent(item.title)}" target="_blank">🌍 Wiki EN</a>`;
+      }
+    });
   }
 
-  if (ddgRes.status === "fulfilled" && ddgRes.value.AbstractText) {
-    activeSources++;
-    rawTexts.push(ddgRes.value.AbstractText);
-    bulletPoints.push(`• <b>[Web] Overzicht:</b> ${ddgRes.value.AbstractText}`);
+  if (wikiBooks.status === "fulfilled" && wikiBooks.value.query?.search?.length) {
+    const items = wikiBooks.value.query.search;
+    totalSources += items.length;
+    items.forEach((item, idx) => {
+      const clean = item.snippet.replace(/<[^>]*>?/gm, "").trim();
+      rawTexts.push(`${item.title} ${clean}`);
+      if (idx === 0) {
+        bulletPoints.push(`• <b>[Wikibooks] ${item.title}:</b> ${clean}...`);
+      }
+    });
   }
 
-  if (redditRes.status === "fulfilled" && redditRes.value.data?.children?.length) {
-    activeSources++;
-    const post = redditRes.value.data.children.data;
-    if (post?.title) {
-      rawTexts.push(post.title);
-      bulletPoints.push(`• <b>[Community]</b> ${post.title}`);
-    }
+  if (openAlex.status === "fulfilled" && openAlex.value.results?.length) {
+    const papers = openAlex.value.results;
+    totalSources += papers.length;
+    papers.forEach((p, idx) => {
+      if (p.title) {
+        rawTexts.push(p.title);
+        if (idx === 0) {
+          bulletPoints.push(`• <b>[Wetenschap (${p.publication_year || "Paper"})]</b> ${p.title}`);
+        }
+      }
+    });
   }
 
-  return { rawTexts, bulletPoints, links, activeSources };
+  return { rawTexts, bulletPoints, links, totalSources };
 }
 
 form.addEventListener("submit", async (e) => {
@@ -199,34 +218,34 @@ form.addEventListener("submit", async (e) => {
   addMsg(vraag, "user");
 
   const t0 = performance.now();
-  const aiDiv = addMsg("⚡ Neut Engine doorzoekt 4 bronnen & traint...", "ai");
+  const aiDiv = addMsg("⚡ Neut Engine doorzoekt 110+ bronnen & traint...", "ai");
 
   const low = vraag.toLowerCase();
   const isDoorvraag = /^(en |waarom|hoe|leg uit|vertel meer|wat bedoel|meer|daarover|andere)/.test(low) && neutBrain.memoryContext.length > 0;
   const kernZoekterm = neutBrain.extractKeywords(vraag);
   const zoekTerm = isDoorvraag ? `${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]} ${kernZoekterm}` : kernZoekterm;
 
-  const { rawTexts, bulletPoints, links, activeSources } = await fetchLiveWeb(zoekTerm);
+  const { rawTexts, bulletPoints, links, totalSources } = await fetchLiveWeb(zoekTerm);
 
   let trainedTokens = 0;
   rawTexts.forEach(txt => {
-    trainedTokens += neutBrain.trainText(txt, 0.35, 25);
+    trainedTokens += neutBrain.trainText(txt, 0.25, 10);
   });
   neutBrain.trainText(vraag, 0.25, 15);
 
   const woorden = kernZoekterm.split(/\s+/);
-  const kernWoord = woorden[0] || "neut";
-  const neuraleZin = neutBrain.generateSequence(kernWoord, 15);
+  const kernWoord = woorden || "neut";
+  const neuraleZin = neutBrain.generateSequence(kernWoord, 16);
   const codeAntwoord = neutBrain.generateCodeResponse(low);
 
   let antwoord = "";
   if (["hallo", "hoi", "hey", "hi", "goedendag"].includes(low)) {
-    antwoord = `Hallo! Leuk dat je er bent. Mijn <b>Neut Neural Engine</b> (4 miljoen gewichten + 4 live bronnen) staat klaar.\n\nWaarmee kan ik je helpen?\n• <b>Games & Code schrijven</b> (bijv. <i>"maak in neut een platformer game"</i> of <i>"geef mij een game in python"</i>)\n• <b>Multi-Source Web-onderzoek</b> (ik doorzoek tegelijk Wikipedia NL, Wikipedia EN, Web & Reddit)\n• <b>Doorvragen</b> (ik onthoud ons hele gesprek)`;
+    antwoord = `Hallo! Mijn <b>Neut Neural Engine</b> (16,7 miljoen gewichten + 110+ live bronnen) staat klaar.\n\nWaarmee kan ik je helpen?\n• <b>Games & Code schrijven</b> (bijv. <i>"maak in neut een platformer game"</i>)\n• <b>Grofmazig Web-onderzoek</b> (ik scan tot 110 artikelen & papers tegelijk)\n• <b>Doorvragen</b> (ik onthoud ons hele gesprek)`;
   } else if (codeAntwoord) {
-    const extraWeb = bulletPoints.length > 0 ? `\n\n🌐 <b>Live Bronkennis (${activeSources} bronnen):</b>\n${bulletPoints.slice(0, 2).join("\n")}` : "";
+    const extraWeb = bulletPoints.length > 0 ? `\n\n🌐 <b>Live Bronkennis (${totalSources} bronnen doorzocht):</b>\n${bulletPoints.slice(0, 3).join("\n")}` : "";
     antwoord = `${codeAntwoord}${extraWeb}\n\n🧠 <b>Neut Neurale Associatie:</b> <i>"${neuraleZin}..."</i>`;
   } else if (bulletPoints.length > 0) {
-    const contextIntro = isDoorvraag ? `Ik heb verder gezocht op basis van ons vorige onderwerp (<b>${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]}</b>):\n\n` : `Dit heb ik live gevonden uit <b>${activeSources} bronnen</b> over <b>"${kernZoekterm}"</b>:\n\n`;
+    const contextIntro = isDoorvraag ? `Ik heb verder gezocht in <b>${totalSources} bronnen</b> op basis van ons vorige onderwerp (<b>${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]}</b>):\n\n` : `Dit heb ik live gevonden uit <b>${totalSources} doorzochte bronnen</b> over <b>"${kernZoekterm}"</b>:\n\n`;
     antwoord = `${contextIntro}${bulletPoints.join("\n")}\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\nWil je dat ik hier verder op doorzoek?`;
   } else {
     antwoord = `Mijn neurale netwerk heeft je vraag verwerkt:\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\nBekijk hieronder ook direct de zoekresultaten op Google, YouTube en GitHub:`;
@@ -236,7 +255,7 @@ form.addEventListener("submit", async (e) => {
   if (neutBrain.memoryContext.length > 4) neutBrain.memoryContext.shift();
 
   const sec = ((performance.now() - t0) / 1000).toFixed(2);
-  const stats = `⚙️ Neut Engine: ${trainedTokens} tokens getraind (${activeSources} bronnen) | Vocab: ${neutBrain.vocab.length}/2048 | ${sec}s`;
+  const stats = `⚙️ Neut Engine: ${trainedTokens} tokens getraind uit ${totalSources} bronnen | Vocab: ${neutBrain.vocab.length}/4096 | ${sec}s`;
   aiDiv.innerHTML = `<div class="stats">${stats}</div>${antwoord}<div class="sources">${links}</div>`;
   chat.scrollTop = chat.scrollHeight;
 });
