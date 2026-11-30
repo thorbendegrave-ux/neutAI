@@ -109,7 +109,7 @@ class NeutPretrainedEngine {
   }
 
   extractKeywords(vraag) {
-    const stopwoorden = new Set(["geef", "mij", "een", "het", "de", "wat", "is", "hoe", "maak", "ik", "kan", "je", "voor", "in", "op", "van", "en", "over", "vertel", "meer", "waarom", "wie", "zijn", "bronen", "bronnen", "nu", "actueel", "nieuws", "laatste"]);
+    const stopwoorden = new Set(["geef", "mij", "een", "het", "de", "wat", "is", "hoe", "maak", "ik", "kan", "je", "voor", "in", "op", "van", "en", "over", "vertel", "meer", "waarom", "wie", "zijn", "bronen", "bronnen", "nu", "actueel", "nieuws", "laatste", "wanneer", "uitgevonden", "ontstaan", "gemaakt", "betekent", "waar", "welke", "door"]);
     const woorden = vraag.toLowerCase().replace(/[?!.,]/g, "").split(/\s+/).filter(w => w.length > 2 && !stopwoorden.has(w));
     return woorden.length > 0 ? woorden.join(" ") : vraag;
   }
@@ -359,4 +359,5 @@ form.addEventListener("submit", async (e) => {
 </script>
 </body>
 </html>
+
 
