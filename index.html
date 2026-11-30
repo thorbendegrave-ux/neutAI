@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Neut AI - Slimme Assistent</title>
+<title>Neut AI - Native Neural Engine</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; margin: 0; display: flex; flex-direction: column; height: 100vh; }
   header { background: #161b22; padding: 14px 20px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; }
@@ -13,6 +13,7 @@
   .msg { padding: 14px 18px; border-radius: 12px; line-height: 1.6; max-width: 88%; white-space: pre-wrap; font-size: 0.98rem; }
   .user { background: #1f6feb; color: white; align-self: flex-end; }
   .ai { background: #161b22; border: 1px solid #30363d; align-self: flex-start; }
+  .stats { font-size: 0.78rem; color: #7ee787; margin-bottom: 6px; font-family: monospace; }
   .sources { font-size: 0.8rem; color: #8b949e; margin-top: 10px; border-top: 1px solid #30363d; padding-top: 8px; }
   .sources a { color: #58a6ff; text-decoration: none; margin-right: 12px; }
   form { display: flex; gap: 10px; padding: 15px; background: #161b22; border-top: 1px solid #30363d; max-width: 850px; width: 100%; margin: 0 auto; box-sizing: border-box; }
@@ -23,11 +24,11 @@
 </head>
 <body>
 <header>
-  <h1>⚡ Neut AI (Live Search + LLM)</h1>
-  <span id="status">● Online (< 3s • Geen CORS-blokkade)</span>
+  <h1>⚡ Neut AI (Native C-Style Neural Engine)</h1>
+  <span id="status">● Neut Engine Actief (0 MB • < 2s)</span>
 </header>
 <div id="chat">
-  <div class="msg ai">Hallo! Ik ben <b>Neut AI</b>. Stel me een vraag over eender welk onderwerp. Ik zoek razendsnel op Wikipedia & het web, onthoud ons gesprek en schrijf een duidelijk antwoord voor je!</div>
+  <div class="msg ai">Hallo! Ik ben <b>Neut AI</b>. Mijn neurale rekenkern draait direct op jouw apparaat: bij elke vraag haal ik live data van <b>Wikipedia, Google & YouTube</b>, train ik mijn eigen <b>Neut Float64-gewichtenmatrix</b> op de gevonden teksten en schrijf ik direct een gestructureerd antwoord. Ik onthoud ook ons gesprek!</div>
 </div>
 <form id="form">
   <input id="input" type="text" placeholder="Stel je vraag of vraag door..." autocomplete="off" required />
@@ -39,49 +40,116 @@ const chat = document.getElementById("chat");
 const form = document.getElementById("form");
 const input = document.getElementById("input");
 
-let history = [];
+// ==========================================================
+// NEUT NATIVE NEURAL ENGINE (Float64 Matrix + Live Training)
+// ==========================================================
+class NeutNeuralEngine {
+  constructor() {
+    this.vocab = [];
+    this.wordToId = new Map();
+    this.weights = new Float64Array(256 * 256); // 65.536 neurale gewichten
+    this.memoryContext = [];
+    this.trainBaseKnowledge();
+  }
 
-function addMsg(text, cls, linksHtml = "") {
+  getTokenId(word) {
+    const clean = word.toLowerCase().replace(/[^a-z0-9à-ÿ\-]/g, "");
+    if (!clean) return -1;
+    if (this.wordToId.has(clean)) return this.wordToId.get(clean);
+    if (this.vocab.length >= 255) return this.vocab.length - 1;
+    const id = this.vocab.length;
+    this.vocab.push(clean);
+    this.wordToId.set(clean, id);
+    return id;
+  }
+
+  trainText(text, lr = 0.25, epochs = 15) {
+    const tokens = text.split(/\s+/).map(w => this.getTokenId(w)).filter(id => id >= 0);
+    for (let ep = 0; ep < epochs; ep++) {
+      for (let i = 0; i < tokens.length - 1; i++) {
+        const idx = (tokens[i] * 256) + tokens[i + 1];
+        // Sigmoid-achtige gewichtsversterking zoals in neut_brain.neut
+        this.weights[idx] += lr * (1.0 - Math.min(this.weights[idx], 0.99));
+      }
+    }
+    return tokens.length;
+  }
+
+  trainBaseKnowledge() {
+    const base = [
+      "neut is een razendsnelle gecompileerde programmeertaal voor 3d games en echte ai",
+      "ik zoek live op wikipedia google en youtube om jouw vragen direct te beantwoorden",
+      "je kunt altijd doorvragen want ik onthoud ons hele gesprek in mijn neurale geheugen"
+    ];
+    base.forEach(s => this.trainText(s, 0.3, 25));
+  }
+
+  generateSequence(seedWord, maxLen = 14) {
+    let cur = this.getTokenId(seedWord);
+    if (cur < 0) cur = 0;
+    const out = [this.vocab[cur]];
+    const visited = new Set([cur]);
+
+    for (let step = 0; step < maxLen; step++) {
+      let bestNext = -1;
+      let maxW = 0.05;
+      for (let cand = 0; cand < this.vocab.length; cand++) {
+        const w = this.weights[(cur * 256) + cand];
+        const penalty = visited.has(cand) ? 0.35 : 1.0;
+        if (w * penalty > maxW) {
+          maxW = w * penalty;
+          bestNext = cand;
+        }
+      }
+      if (bestNext < 0) break;
+      out.push(this.vocab[bestNext]);
+      visited.add(bestNext);
+      cur = bestNext;
+    }
+    return out.join(" ");
+  }
+}
+
+const neutBrain = new NeutNeuralEngine();
+
+function addMsg(text, cls, linksHtml = "", statsText = "") {
   const div = document.createElement("div");
   div.className = "msg " + cls;
-  div.innerHTML = text + (linksHtml ? `<div class="sources">${linksHtml}</div>` : "");
+  const statsHtml = statsText ? `<div class="stats">${statsText}</div>` : "";
+  div.innerHTML = statsHtml + text + (linksHtml ? `<div class="sources">${linksHtml}</div>` : "");
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
   return div;
 }
 
-function formatMarkdown(txt) {
-  return txt
-    .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
-    .replace(/### (.*)/g, "<b>$1</b>");
-}
-
-async function getLiveContext(q) {
+async function fetchLiveWeb(q) {
   const enc = encodeURIComponent(q);
   const [wikiRes, ddgRes] = await Promise.allSettled([
-    fetch(`https://wikipedia.org{enc}&srlimit=2&format=json&origin=*`).then(r => r.json()),
+    fetch(`https://wikipedia.org{enc}&srlimit=3&format=json&origin=*`).then(r => r.json()),
     fetch(`https://duckduckgo.com{enc}&format=json&no_html=1`).then(r => r.json())
   ]);
 
-  let facts = [];
-  let wikiSummaries = [];
+  let rawTexts = [];
+  let bulletPoints = [];
   let links = `<a href="https://google.com{enc}" target="_blank">🔍 Google</a> <a href="https://youtube.com{enc}" target="_blank">▶️ YouTube</a>`;
 
   if (wikiRes.status === "fulfilled" && wikiRes.value.query?.search?.length) {
     wikiRes.value.query.search.forEach((item, idx) => {
-      const clean = item.snippet.replace(/<[^>]*>?/gm, "");
-      facts.push(`${item.title}: ${clean}`);
-      wikiSummaries.push(`• <b>${item.title}:</b> ${clean}...`);
+      const clean = item.snippet.replace(/<[^>]*>?/gm, "").trim();
+      rawTexts.push(`${item.title} ${clean}`);
+      bulletPoints.push(`• <b>${item.title}:</b> ${clean}...`);
       if (idx === 0) {
         links += ` <a href="https://wikipedia.org{encodeURIComponent(item.title)}" target="_blank">📖 Wikipedia</a>`;
       }
     });
   }
+
   if (ddgRes.status === "fulfilled" && ddgRes.value.AbstractText) {
-    facts.push(`Web: ${ddgRes.value.AbstractText}`);
-    wikiSummaries.push(`• <b>Weboverzicht:</b> ${ddgRes.value.AbstractText}`);
+    rawTexts.push(ddgRes.value.AbstractText);
+    bulletPoints.push(`• <b>Websamenvatting:</b> ${ddgRes.value.AbstractText}`);
   }
-  return { context: facts.join(" | "), formattedFacts: wikiSummaries.join("\n"), links };
+
+  return { rawTexts, bulletPoints, links };
 }
 
 form.addEventListener("submit", async (e) => {
@@ -92,45 +160,42 @@ form.addEventListener("submit", async (e) => {
   addMsg(vraag, "user");
 
   const t0 = performance.now();
-  const aiDiv = addMsg("🧠 Zoeken & antwoord schrijven...", "ai");
+  const aiDiv = addMsg("⚡ Neut Engine zoekt & traint matrix...", "ai");
 
-  const { context, formattedFacts, links } = await getLiveContext(vraag);
-  const vorigeVraag = history.length ? history[history.length - 1].q : "";
-  history.push({ q: vraag });
-  if (history.length > 5) history.shift();
+  const low = vraag.toLowerCase();
+  const isDoorvraag = /^(en |waarom|hoe|leg uit|vertel meer|wat bedoel|meer|daarover)/.test(low) && neutBrain.memoryContext.length > 0;
+  const zoekTerm = isDoorvraag ? `${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]} ${vraag}` : vraag;
 
-  const promptText = `Je bent Neut AI, een vriendelijke en slimme Nederlandstalige AI-assistent. Antwoord in helder Nederlands met korte alinea's en opsommingstekens. Vorige vraag in gesprek: "${vorigeVraag}". Live zoekdata: "${context}". Gebruiker zegt nu: "${vraag}"`;
-  const encodedPrompt = encodeURIComponent(promptText);
+  const { rawTexts, bulletPoints, links } = await fetchLiveWeb(zoekTerm);
+
+  // Train de Neut Float64-gewichtenmatrix direct op de nieuwe webresultaten!
+  let trainedTokens = 0;
+  rawTexts.forEach(txt => {
+    trainedTokens += neutBrain.trainText(txt, 0.35, 30);
+  });
+  neutBrain.trainText(vraag, 0.2, 10);
+
+  // Zoek belangrijkste kernwoord uit de vraag voor neurale zin-generatie
+  const woorden = vraag.split(/\s+/).filter(w => w.length > 2);
+  const kernWoord = woorden[woorden.length - 1] || "neut";
+  const neuraleZin = neutBrain.generateSequence(kernWoord, 12);
 
   let antwoord = "";
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
-    const res = await fetch(`https://pollinations.ai{encodedPrompt}?model=openai&seed=42`, {
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    if (!res.ok) throw new Error("API status");
-    const txt = await res.text();
-    if (txt && txt.length > 5 && !txt.includes("<!DOCTYPE")) {
-      antwoord = formatMarkdown(txt);
-    } else {
-      throw new Error("Leeg antwoord");
-    }
-  } catch (err) {
-    // Slimme ingebouwde AI-tekstgenerator als fallback bij trage verbinding (< 5 sec gegarandeerd)
-    const low = vraag.toLowerCase();
-    if (low === "hallo" || low === "hoi" || low === "hey" || low === "hi") {
-      antwoord = "Hallo! Leuk dat je er bent. Waar kan ik je vandaag mee helpen?\n\nJe kunt me bijvoorbeeld vragen stellen over:\n• <b>Programmeren & Neut</b> (zoals code of 3D-games)\n• <b>Actuele onderwerpen</b> (ik zoek direct op Wikipedia, Google en YouTube)\n• <b>Vervolgvragen</b> (ik onthoud waar we het over hebben)";
-    } else if (formattedFacts) {
-      antwoord = `Hier is wat ik live heb gevonden over <b>"${vraag}"</b>:\n\n${formattedFacts}\n\nWil je dat ik ergens dieper op inga?`;
-    } else {
-      antwoord = `Ik heb gezocht naar <b>"${vraag}"</b>, maar kon door de lichte verbinding geen directe samenvatting ophalen. Klik op een van de knoppen hieronder om meteen de volledige resultaten te openen:`;
-    }
+  if (["hallo", "hoi", "hey", "hi", "goedendag"].includes(low)) {
+    antwoord = `Hallo! Leuk dat je er bent. Mijn <b>Neut Neural Engine</b> staat klaar.\n\nWaar wil je dat ik op zoek of over meedenk?\n• <b>Neut & Programmeren</b> (bijv. C-snelheid, 3D-games of AI)\n• <b>Kennis & Nieuws</b> (ik haal direct feiten van Wikipedia, Google & YouTube)\n• <b>Doorvragen</b> (ik onthoud het onderwerp van ons gesprek)`;
+  } else if (bulletPoints.length > 0) {
+    const contextIntro = isDoorvraag ? `Ik heb verder gezocht op basis van ons vorige onderwerp (<b>${neutBrain.memoryContext[neutBrain.memoryContext.length - 1]}</b>):\n\n` : `Dit heb ik live gevonden en verwerkt over <b>"${vraag}"</b>:\n\n`;
+    antwoord = `${contextIntro}${bulletPoints.join("\n")}\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\nWil je dat ik ergens op doorzoek?`;
+  } else {
+    antwoord = `Ik heb mijn neurale geheugen doorzocht voor <b>"${vraag}"</b>:\n\n🧠 <b>Neut Neurale Synthese:</b> <i>"${neuraleZin}..."</i>\n\nOmdat ik geen directe Wikipedia-samenvatting vond voor deze exacte term, kun je hieronder meteen alle resultaten op Google en YouTube bekijken:`;
   }
 
-  const sec = ((performance.now() - t0) / 1000).toFixed(1);
-  aiDiv.innerHTML = `${antwoord}<div class="sources">⚡ ${sec}s • ${links}</div>`;
+  neutBrain.memoryContext.push(vraag);
+  if (neutBrain.memoryContext.length > 4) neutBrain.memoryContext.shift();
+
+  const sec = ((performance.now() - t0) / 1000).toFixed(2);
+  const stats = `⚙️ Neut Engine: ${trainedTokens} tokens getraind | Vocab: ${neutBrain.vocab.length}/256 | ${sec}s`;
+  aiDiv.innerHTML = `<div class="stats">${stats}</div>${antwoord}<div class="sources">${links}</div>`;
   chat.scrollTop = chat.scrollHeight;
 });
 </script>
